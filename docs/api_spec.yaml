@@ -1,0 +1,164 @@
+openapi: "3.0.3"
+info:
+  title: NetShield API
+  version: "1.0.0"
+  description: Network Intrusion Detection System REST + WebSocket API
+
+servers:
+  - url: http://localhost:8000
+    description: Local development
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    NetworkEvent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        timestamp: { type: string, format: date-time }
+        source: { type: string, enum: [suricata, zeek, tshark, ml_engine] }
+        event_type: { type: string }
+        src_ip: { type: string }
+        dst_ip: { type: string }
+        src_port: { type: integer }
+        dst_port: { type: integer }
+        protocol: { type: string }
+        severity: { type: string, enum: [low, medium, high, critical] }
+        acknowledged: { type: boolean }
+        ml_scores:
+          type: object
+          properties:
+            anomaly_score: { type: number }
+            signature_ml_score: { type: number }
+            dpi_score: { type: number }
+            label: { type: string, enum: [benign, suspicious, malicious] }
+            confidence: { type: number }
+
+paths:
+  /api/auth/token:
+    post:
+      summary: Login and get JWT token
+      security: []
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: JWT token
+          content:
+            application/json:
+              schema:
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string }
+
+  /api/alerts:
+    get:
+      summary: List alerts with optional filters
+      parameters:
+        - name: severity
+          in: query
+          schema: { type: string, enum: [low, medium, high, critical] }
+        - name: source
+          in: query
+          schema: { type: string }
+        - name: src_ip
+          in: query
+          schema: { type: string }
+        - name: since
+          in: query
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        "200":
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NetworkEvent"
+
+  /api/alerts/stats:
+    get:
+      summary: Alert statistics grouped by severity, source, and type
+      responses:
+        "200":
+          description: Stats object
+
+  /api/alerts/{id}:
+    get:
+      summary: Get single alert by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Alert detail
+    patch:
+      summary: Acknowledge alert and add notes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                acknowledged: { type: boolean }
+                notes: { type: string }
+      responses:
+        "200":
+          description: Updated alert
+
+  /api/events/recent:
+    get:
+      summary: Last N events from Redis stream
+      parameters:
+        - name: count
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: Recent events list
+
+  /api/events/stream:
+    get:
+      summary: WebSocket — live event stream
+      description: Connect via ws:// to receive real-time events
+
+  /api/pcap/upload:
+    post:
+      summary: Upload a PCAP file for offline analysis
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Analysis result
+
+  /health:
+    get:
+      summary: Health check for Redis and Postgres
+      security: []
+      responses:
+        "200":
+          description: Health status

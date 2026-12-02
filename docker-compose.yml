@@ -1,0 +1,137 @@
+networks:
+  nids-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:
+  suricata-logs:
+  tshark-pcaps:
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: netshield-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nids}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nidspassword}
+      POSTGRES_DB: ${POSTGRES_DB:-nidsdb}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - nids-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nids -d nidsdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: netshield-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    networks:
+      - nids-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nids-sensor:
+    build:
+      context: ./sensor/nids-sensor
+    container_name: netshield-sensor
+    restart: unless-stopped
+    networks:
+      - nids-net
+    cap_add:
+      - NET_RAW
+      - SYS_NICE
+      - NET_ADMIN
+    volumes:
+      - suricata-logs:/var/log/suricata
+      - tshark-pcaps:/captures
+      - ./rules:/var/lib/suricata/rules
+    environment:
+      - IFACE=${NETWORK_INTERFACE:-eth0}
+
+  # Bridges the Docker socket to TCP so the backend Python SDK can reach
+  # the Docker daemon on Windows Docker Desktop (no unix socket in containers)
+  docker-proxy:
+    image: alpine/socat
+    container_name: netshield-docker-proxy
+    restart: unless-stopped
+    command: TCP-LISTEN:2375,fork,reuseaddr UNIX-CONNECT:/var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - nids-net
+
+  backend:
+    build:
+      context: ./backend
+    container_name: netshield-backend
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DSN=postgresql+asyncpg://${POSTGRES_USER:-nids}:${POSTGRES_PASSWORD:-nidspassword}@postgres:5432/${POSTGRES_DB:-nidsdb}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - SECRET_KEY=${SECRET_KEY}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM=${SMTP_FROM:-}
+      - ALERT_EMAIL_TO=${ALERT_EMAIL_TO:-}
+      - THRESHOLD_CRITICAL=${THRESHOLD_CRITICAL:-1}
+      - THRESHOLD_HIGH=${THRESHOLD_HIGH:-5}
+      - THRESHOLD_MEDIUM=${THRESHOLD_MEDIUM:-20}
+      - THRESHOLD_WINDOW_SECONDS=${THRESHOLD_WINDOW_SECONDS:-300}
+      - ALERT_COOLDOWN_SECONDS=${ALERT_COOLDOWN_SECONDS:-300}
+      - DOCKER_HOST=tcp://docker-proxy:2375
+      - SENSOR_CONTAINER_NAME=netshield-sensor
+    volumes:
+      - suricata-logs:/var/log/suricata:ro
+    networks:
+      - nids-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      docker-proxy:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        - VITE_API_URL=${VITE_API_URL:-http://localhost}
+        - VITE_WS_URL=${VITE_WS_URL:-ws://localhost}
+    container_name: netshield-frontend
+    restart: unless-stopped
+    networks:
+      - nids-net
+    depends_on:
+      - backend
+
+  nginx:
+    image: nginx:alpine
+    container_name: netshield-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - nids-net
+    depends_on:
+      - backend
+      - frontend

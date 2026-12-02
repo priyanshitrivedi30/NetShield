@@ -1,0 +1,66 @@
+# ── PORT SCAN DETECTION ────────────────────────────────────────────────────────
+# Fires on EVERY SYN packet — no threshold, instant alert
+alert tcp any any -> any any (msg:"Nmap SYN Scan Detected"; flags:S,12; classtype:network-scan; sid:9001003; rev:2;)
+
+# TCP Connect scan (SYN-ACK response pattern)
+alert tcp any any -> any any (msg:"TCP Connect Scan Detected"; flags:SA; threshold:type both,track by_src,count 3,seconds 5; classtype:network-scan; sid:9001004; rev:2;)
+
+# Nmap NULL scan (no flags)
+alert tcp any any -> any any (msg:"Nmap NULL Scan Detected"; flags:0; classtype:network-scan; sid:9001008; rev:1;)
+
+# Nmap XMAS scan (FIN+PSH+URG)
+alert tcp any any -> any any (msg:"Nmap XMAS Scan Detected"; flags:FPU; classtype:network-scan; sid:9001009; rev:1;)
+
+# Nmap FIN scan
+alert tcp any any -> any any (msg:"Nmap FIN Scan Detected"; flags:F,12; classtype:network-scan; sid:9001010; rev:1;)
+
+# ── BRUTE FORCE ────────────────────────────────────────────────────────────────
+alert tcp any any -> $HOME_NET 22 (msg:"SSH Brute Force Attempt"; flow:to_server; threshold:type both,track by_src,count 3,seconds 60; classtype:attempted-admin; sid:9001005; rev:2;)
+
+alert tcp any any -> $HOME_NET 21 (msg:"FTP Brute Force Attempt"; flow:to_server; threshold:type both,track by_src,count 3,seconds 60; classtype:attempted-admin; sid:9001011; rev:1;)
+
+# ── DOS / FLOOD ────────────────────────────────────────────────────────────────
+alert tcp any any -> $HOME_NET 80 (msg:"HTTP Flood Detected"; threshold:type both,track by_src,count 20,seconds 5; classtype:attempted-dos; sid:9001006; rev:2;)
+
+alert icmp any any -> any any (msg:"ICMP Flood Detected"; threshold:type both,track by_src,count 10,seconds 2; classtype:attempted-dos; sid:9001007; rev:2;)
+
+alert tcp any any -> any any (msg:"TCP SYN Flood Detected"; flags:S,12; threshold:type both,track by_src,count 50,seconds 2; classtype:attempted-dos; sid:9001012; rev:1;)
+
+# ── RECON / SUSPICIOUS ────────────────────────────────────────────────────────
+alert tcp any any -> $HOME_NET 3389 (msg:"RDP Access Attempt"; classtype:network-scan; sid:9001013; rev:1;)
+
+alert tcp any any -> $HOME_NET 445 (msg:"SMB Access Attempt"; classtype:network-scan; sid:9001014; rev:1;)
+
+alert tcp any any -> $HOME_NET 1433 (msg:"MSSQL Access Attempt"; classtype:network-scan; sid:9001015; rev:1;)
+
+alert tcp any any -> $HOME_NET 3306 (msg:"MySQL Access Attempt"; classtype:network-scan; sid:9001016; rev:1;)
+
+alert tcp any any -> $HOME_NET 5432 (msg:"PostgreSQL Access Attempt"; classtype:network-scan; sid:9001017; rev:1;)
+
+alert tcp any any -> $HOME_NET 6379 (msg:"Redis Access Attempt"; classtype:network-scan; sid:9001018; rev:1;)
+
+alert tcp any any -> $HOME_NET 27017 (msg:"MongoDB Access Attempt"; classtype:network-scan; sid:9001019; rev:1;)
+
+# ── HTTP ATTACKS ──────────────────────────────────────────────────────────────
+alert http any any -> any any (msg:"SQL Injection Attempt"; http.uri; content:"'"; content:"OR"; distance:0; nocase; classtype:web-application-attack; sid:9001020; rev:1;)
+
+alert http any any -> any any (msg:"Directory Traversal Attempt"; http.uri; content:"../"; classtype:web-application-attack; sid:9001021; rev:1;)
+
+alert http any any -> any any (msg:"XSS Attempt Detected"; http.uri; content:"<script>"; nocase; classtype:web-application-attack; sid:9001022; rev:1;)
+
+alert http any any -> any any (msg:"Nikto Web Scanner Detected"; http.user_agent; content:"Nikto"; nocase; classtype:web-application-attack; sid:9001023; rev:1;)
+
+# ── MALWARE / C2 ──────────────────────────────────────────────────────────────
+alert tcp any any -> any 4444 (msg:"Metasploit Default Port Activity"; classtype:trojan-activity; sid:9001024; rev:1;)
+
+alert tcp any any -> any 1337 (msg:"Suspicious Hacker Port Activity"; classtype:trojan-activity; sid:9001025; rev:1;)
+
+alert tcp any any -> any 31337 (msg:"Elite/Back Orifice Port Activity"; classtype:trojan-activity; sid:9001026; rev:1;)
+
+# ── DNS ────────────────────────────────────────────────────────────────────────
+alert udp any any -> any 53 (msg:"DNS Query Detected"; classtype:misc-activity; sid:9001027; rev:1;)
+
+alert dns any any -> any any (msg:"Suspicious Long DNS Query"; dns.query; isdataat:50,relative; classtype:bad-unknown; sid:9001028; rev:1;)
+
+# ── CRITICAL: Any new TCP connection (broad catch-all for testing) ─────────────
+alert tcp any any -> $HOME_NET 8000 (msg:"Backend API Access Detected"; classtype:misc-activity; sid:9001029; rev:1;)

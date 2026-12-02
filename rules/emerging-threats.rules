@@ -1,0 +1,15 @@
+# emerging-threats.rules
+# Active rules loaded alongside suricata-update ET/Open feed.
+# Add custom ET-style rules below. SID range: 9002000+
+
+alert tcp any any -> $HOME_NET 22 (msg:"ET SCAN SSH Brute Force"; flow:to_server;
+  threshold:type both,track by_src,count 5,seconds 60;
+  classtype:attempted-admin; sid:9002001; rev:1;)
+
+alert dns any any -> any any (msg:"ET TROJAN DGA-like Domain Query"; dns.query;
+  pcre:"/^[a-z]{12,20}\.(com|net|org)$/"; classtype:trojan-activity;
+  sid:9002002; rev:1;)
+
+alert http any any -> $HOME_NET any (msg:"ET WEB_SERVER SQL Injection Attempt"; flow:established,to_server;
+  content:"SELECT"; nocase; content:"FROM"; nocase; distance:0;
+  classtype:web-application-attack; sid:9002003; rev:1;)

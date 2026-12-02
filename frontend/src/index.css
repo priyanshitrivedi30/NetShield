@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Core palette — deep teal-black with electric accents */
+  --bg:        #070b0f;
+  --bg2:       #0c1117;
+  --bg3:       #111820;
+  --bg4:       #16202b;
+  --bg5:       #1a2535;
+
+  --border:    #1e2d3d;
+  --border2:   #243649;
+  --border3:   #2d4560;
+
+  /* Accent palette */
+  --cyan:      #00d4ff;
+  --cyan-dim:  #003d4d;
+  --cyan-glow: rgba(0,212,255,0.15);
+  --green:     #00e5a0;
+  --green-dim: #003d2a;
+  --green-glow:rgba(0,229,160,0.12);
+  --red:       #ff4757;
+  --red-dim:   #3d0a10;
+  --red-glow:  rgba(255,71,87,0.12);
+  --orange:    #ff8c42;
+  --orange-dim:#3d1f08;
+  --blue:      #4d9fff;
+  --blue-dim:  #0d2440;
+  --purple:    #a78bfa;
+  --purple-dim:#1e1040;
+
+  --text:      #e2eaf4;
+  --text2:     #7a9ab8;
+  --text3:     #3d5a78;
+
+  --font:      'Space Grotesk', system-ui, sans-serif;
+  --mono:      'IBM Plex Mono', 'Cascadia Code', monospace;
+
+  --r:         8px;
+  --r2:        12px;
+  --r3:        16px;
+
+  /* Glow effects */
+  --shadow-cyan: 0 0 20px rgba(0,212,255,0.15), 0 0 40px rgba(0,212,255,0.05);
+  --shadow-green: 0 0 20px rgba(0,229,160,0.15);
+  --shadow-red: 0 0 20px rgba(255,71,87,0.2);
+}
+
+html, body, #root {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border3); }
+
+::selection { background: rgba(0,212,255,0.2); }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* Animations */
+@keyframes fade-in { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slide-in { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
+@keyframes pulse-glow { 0%,100%{box-shadow:0 0 8px var(--cyan), 0 0 16px rgba(0,212,255,0.3)} 50%{box-shadow:0 0 4px var(--cyan)} }
+@keyframes scan-line { 0%{transform:translateY(-100%);opacity:0.6} 100%{transform:translateY(100vh);opacity:0} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-4px)} 40%{transform:translateX(4px)} 60%{transform:translateX(-3px)} 80%{transform:translateX(3px)} }
+@keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+.shake { animation: shake 0.35s ease; }
+.fade-in { animation: fade-in 0.25s ease; }
+.slide-in { animation: slide-in 0.2s ease; }
+
+/* Noise texture overlay on cards */
+.card-noise::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.4;
+}
+
+/* Hex grid background pattern */
+.hex-bg {
+  background-image: radial-gradient(circle at 1px 1px, rgba(0,212,255,0.06) 1px, transparent 0);
+  background-size: 24px 24px;
+}

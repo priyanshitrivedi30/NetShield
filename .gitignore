@@ -1,0 +1,30 @@
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Backup files
+*.bak
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Node.js
+node_modules/
+dist/
+
+# Network captures and databases
+*.mmdb
+*.pcap
+*.pcapng
+
+# ML models and datasets
+ml_engine/models/*.pkl
+ml_engine/models/*.pt
+ml_engine/data/
+
+# OS files
+.DS_Store
