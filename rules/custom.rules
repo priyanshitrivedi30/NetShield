@@ -1,0 +1,11 @@
+# custom.rules — Your own Suricata rules
+# Loaded alongside ET/Open by suricata-update
+
+# Alert on port scans (SID 9001001 — authoritative definition; removed from suricata.rules to avoid duplicate)
+alert tcp any any -> $HOME_NET any (msg:"Possible Port Scan"; flags:S;
+  threshold:type both,track by_src,count 20,seconds 5;
+  classtype:network-scan; sid:9001001; rev:1;)
+
+# Alert on large DNS TXT responses (DNS exfil indicator)
+alert dns any any -> any any (msg:"Large DNS TXT Response - Possible Exfil";
+  dns.query; dsize:>512; classtype:policy-violation; sid:9001002; rev:1;)

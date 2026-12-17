@@ -1,0 +1,16 @@
+# NetShield IP Blocklist
+# One entry per line: IP, CIDR range, or domain
+# Lines starting with # are comments
+#
+# Add your threat intel IPs here. The ioc_manager will check every
+# event's src_ip and dst_ip against this list.
+#
+# Example entries:
+# 185.220.101.0/24    # Tor exit nodes
+# 198.51.100.1        # Known C2 server
+# malware.example.com # Known malware domain
+#
+# Phase 2 will auto-pull from:
+#   - abuse.ch URLhaus
+#   - AlienVault OTX
+#   - Emerging Threats IP blocklist
