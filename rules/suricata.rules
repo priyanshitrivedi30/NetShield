@@ -44,7 +44,7 @@ alert tcp any any -> $HOME_NET 27017 (msg:"MongoDB Access Attempt"; classtype:ne
 # ── HTTP ATTACKS ──────────────────────────────────────────────────────────────
 alert http any any -> any any (msg:"SQL Injection Attempt"; http.uri; content:"'"; content:"OR"; distance:0; nocase; classtype:web-application-attack; sid:9001020; rev:1;)
 
-alert http any any -> any any (msg:"Directory Traversal Attempt"; http.uri; content:"../"; classtype:web-application-attack; sid:9001021; rev:1;)
+alert http any any -> any any (msg:"Directory Traversal Attempt"; http.uri.raw; content:"../"; classtype:web-application-attack; sid:9001021; rev:1;)
 
 alert http any any -> any any (msg:"XSS Attempt Detected"; http.uri; content:"<script>"; nocase; classtype:web-application-attack; sid:9001022; rev:1;)
 
